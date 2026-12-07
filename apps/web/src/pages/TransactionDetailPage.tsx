@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { ArrowLeft } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router";
 import { api } from "../api/client.ts";
 
@@ -26,7 +27,7 @@ type TransactionDetail = {
   statement: { id: string; periodLabel: string };
 };
 
-const inputClass = "mt-2 w-full border border-line bg-white/70 px-3 py-2";
+const inputClass = "control w-full";
 
 export function TransactionDetailPage() {
   const { id = "" } = useParams();
@@ -115,54 +116,56 @@ export function TransactionDetailPage() {
   }
 
   if (!transaction) {
-    return <p className="pt-8 text-ink/70">{error ?? "Loading the transaction…"}</p>;
+    return <p className="text-sm text-muted-foreground">{error ?? "Loading the transaction…"}</p>;
   }
 
   return (
-    <section className="pt-8">
-      <p className="text-sm uppercase tracking-[0.14em] text-bronze">
-        {transaction.account.name} · {transaction.statement.periodLabel}
-      </p>
-      <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
-        <h1 className="font-serif text-4xl text-ink">{transaction.description}</h1>
-        <div className="flex gap-4 text-sm">
-          <Link className="underline" to={`/statements/${transaction.statement.id}`}>
+    <div className="flex flex-col gap-6">
+      <Link className="text-button flex items-center gap-2 self-start text-xs" to="/transactions">
+        <ArrowLeft size={15} /> All transactions
+      </Link>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-semibold tracking-tight">{transaction.description}</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {transaction.account.name} · {transaction.statement.periodLabel}
+          </p>
+        </div>
+        <div className="flex gap-3">
+          <Link className="text-button text-xs" to={`/statements/${transaction.statement.id}`}>
             Statement
           </Link>
-          <Link className="underline" to="/transactions">
-            All transactions
-          </Link>
-          <button className="underline" type="button" onClick={() => void remove()}>
+          <button className="text-xs negative" type="button" onClick={() => void remove()}>
             Delete
           </button>
         </div>
       </div>
       {transaction.importedDescription && transaction.importedDescription !== transaction.description ? (
-        <p className="mt-3 text-sm text-ink/70">Imported as {transaction.importedDescription}</p>
+        <p className="text-sm text-muted-foreground">Imported as {transaction.importedDescription}</p>
       ) : null}
-      <p className="mt-2 text-sm text-ink/70">
+      <p className="text-sm text-muted-foreground">
         {transaction.includeInSpending ? "Included in spending" : "Excluded from spending"}
         {transaction.currency ? ` · ${transaction.currency}` : ""}
         {transaction.categorySource ? ` · ${transaction.categorySource}` : ""}
         {transaction.subcategory ? ` · ${transaction.subcategory}` : ""}
       </p>
       {transaction.categorizationNote ? (
-        <p className="mt-2 max-w-xl text-sm text-ink/70">{transaction.categorizationNote}</p>
+        <p className="mt-2 max-w-xl text-sm text-muted-foreground">{transaction.categorizationNote}</p>
       ) : null}
       {transaction.exclusionReason ? (
-        <p className="mt-2 text-sm text-ink/70">{transaction.exclusionReason}</p>
+        <p className="mt-2 text-sm text-muted-foreground">{transaction.exclusionReason}</p>
       ) : null}
 
-      <form className="mt-8 grid max-w-xl gap-4" onSubmit={onSubmit}>
-        <label className="block text-sm">
+      <form className="card grid max-w-xl gap-4 p-6" onSubmit={onSubmit}>
+        <label className="label">
           Description
           <input className={inputClass} value={description} onChange={(event) => setDescription(event.target.value)} required />
         </label>
-        <label className="block text-sm">
+        <label className="label">
           Merchant
           <input className={inputClass} value={merchant} onChange={(event) => setMerchant(event.target.value)} />
         </label>
-        <label className="block text-sm">
+        <label className="label">
           Date
           <input
             className={inputClass}
@@ -172,11 +175,11 @@ export function TransactionDetailPage() {
             required
           />
         </label>
-        <label className="block text-sm">
+        <label className="label">
           Amount
           <input className={inputClass} value={amount} onChange={(event) => setAmount(event.target.value)} required />
         </label>
-        <label className="block text-sm">
+        <label className="label">
           Direction
           <select
             className={inputClass}
@@ -187,7 +190,7 @@ export function TransactionDetailPage() {
             <option value="credit">Credit</option>
           </select>
         </label>
-        <label className="block text-sm">
+        <label className="label">
           Category
           <select
             className={inputClass}
@@ -215,7 +218,7 @@ export function TransactionDetailPage() {
           <input type="checkbox" checked={isTransfer} onChange={(event) => setIsTransfer(event.target.checked)} />
           Transfer
         </label>
-        <label className="block text-sm">
+        <label className="label">
           Notes
           <input className={inputClass} value={notes} onChange={(event) => setNotes(event.target.value)} />
         </label>
@@ -225,10 +228,10 @@ export function TransactionDetailPage() {
           </p>
         ) : null}
         {saved ? <p className="text-sm">Saved.</p> : null}
-        <button className="w-fit bg-ink px-4 py-2 text-paper" type="submit">
-          Save
+        <button className="primary-button w-fit" type="submit">
+          Save changes
         </button>
       </form>
-    </section>
+    </div>
   );
 }

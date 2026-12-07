@@ -13,7 +13,7 @@ type UploadResult = {
   failures: Array<{ filename: string; message: string }>;
 };
 
-const inputClass = "mt-2 w-full border border-line bg-white/70 px-3 py-2";
+const inputClass = "control w-full";
 
 export function UploadStatementPage() {
   const navigate = useNavigate();
@@ -81,19 +81,21 @@ export function UploadStatementPage() {
   }
 
   return (
-    <section className="pt-8">
-      <h1 className="font-serif text-4xl text-ink">Upload statements</h1>
-      <p className="mt-3 max-w-xl text-ink/80">
-        Choose one or more BMO credit-card statement PDFs. The statement period is read from each file.
-      </p>
+    <div className="flex flex-col gap-6">
+      <div>
+        <h1 className="text-3xl font-semibold tracking-tight">Upload a statement</h1>
+        <p className="mt-2 max-w-xl text-sm text-muted-foreground">
+          Choose one or more BMO credit-card statement PDFs. The statement period is read from each file.
+        </p>
+      </div>
 
       {accounts.length === 0 ? (
-        <p className="mt-8 text-ink/80">
-          Create an account before uploading. <Link className="underline" to="/accounts">Your accounts</Link>
+        <p className="text-sm text-muted-foreground">
+          Create an account before uploading. <Link className="text-button" to="/accounts">Your accounts</Link>
         </p>
       ) : (
-        <form className="mt-8 grid max-w-xl gap-4" onSubmit={onSubmit}>
-          <label className="block text-sm">
+        <form className="card flex max-w-2xl flex-col gap-5 p-6" onSubmit={onSubmit}>
+          <label className="label">
             Account
             <select
               className={inputClass}
@@ -108,7 +110,7 @@ export function UploadStatementPage() {
               ))}
             </select>
           </label>
-          <label className="block text-sm">
+          <label className="label">
             PDF files
             <input
               className={inputClass}
@@ -120,7 +122,7 @@ export function UploadStatementPage() {
             />
           </label>
           {files.length > 0 ? (
-            <ul className="text-sm text-ink/80">
+            <ul className="text-sm text-muted-foreground">
               {files.map((file) => (
                 <li key={`${file.name}-${file.size}`}>{file.name}</li>
               ))}
@@ -135,7 +137,7 @@ export function UploadStatementPage() {
             <ul className="text-sm">
               {created.map((statement) => (
                 <li key={statement.id}>
-                  <Link className="underline" to={`/statements/${statement.id}`}>
+                  <Link className="text-button" to={`/statements/${statement.id}`}>
                     {statement.periodLabel}
                   </Link>
                 </li>
@@ -151,11 +153,11 @@ export function UploadStatementPage() {
               ))}
             </ul>
           ) : null}
-          <button className="w-fit bg-ink px-4 py-2 text-paper disabled:opacity-60" disabled={pending} type="submit">
+          <button className="primary-button self-start" disabled={pending} type="submit">
             Upload
           </button>
         </form>
       )}
-    </section>
+    </div>
   );
 }

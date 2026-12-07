@@ -31,62 +31,49 @@ export function HomePage() {
   }, []);
 
   return (
-    <main className="mx-auto flex min-h-svh max-w-3xl flex-col px-6 py-16">
-      <p className="text-sm font-medium tracking-[0.18em] text-bronze uppercase">
-        Local statement ledger
-      </p>
-      <h1 className="mt-4 font-serif text-6xl font-medium tracking-tight text-ink">TallyHo</h1>
-      <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink/80">
-        A local workspace for bank and credit-card statements. Uploads will be categorized once
+    <main className="flex min-h-svh items-center justify-center bg-background px-5 py-12">
+      <div className="w-full max-w-lg">
+      <h1 className="text-3xl font-semibold tracking-tight">TallyHo</h1>
+      <p className="mt-3 text-sm text-muted-foreground">
+        A local workspace for bank and credit-card statements. Uploads are categorized once
         with Ollama model llama3.1, then saved in the TallyHo database.
       </p>
-      <div className="mt-8 flex gap-4 text-sm">
+      <div className="mt-6 flex gap-4 text-sm">
         {state.status === "signed-in" ? (
           <>
-            <Link className="underline" to="/dashboard">
+            <Link className="primary-button" to="/dashboard">
               Dashboard
-            </Link>
-            <Link className="underline" to="/accounts">
-              Your accounts
-            </Link>
-            <Link className="underline" to="/statements">
-              Statements
-            </Link>
-            <Link className="underline" to="/transactions">
-              Transactions
-            </Link>
-            <Link className="underline" to="/categories">
-              Categories
             </Link>
           </>
         ) : (
           <>
-            <Link className="underline" to="/login">
+            <Link className="primary-button" to="/login">
               Sign in
             </Link>
-            <Link className="underline" to="/register">
+            <Link className="text-button" to="/register">
               Create an account
             </Link>
           </>
         )}
       </div>
 
-      <section aria-label="API status" className="mt-12 border-t border-line pt-8">
-        <h2 className="font-serif text-2xl text-ink">Database connection</h2>
+      <section aria-label="API status" className="card mt-8 p-6">
+        <h2 className="text-base font-semibold">Database connection</h2>
         <HealthPanel state={healthState} />
       </section>
+      </div>
     </main>
   );
 }
 
 function HealthPanel({ state }: { state: HealthState }) {
   if (state.status === "loading") {
-    return <p className="mt-4 text-ink/70">Checking the API…</p>;
+    return <p className="mt-4 text-sm text-muted-foreground">Checking the API…</p>;
   }
 
   if (state.status === "error") {
     return (
-      <p className="mt-4 text-ink/80" role="status">
+      <p className="mt-4 text-sm text-muted-foreground" role="status">
         The API is not reachable. Start it with <code className="font-mono">npm run dev</code> from
         the project root.
       </p>
@@ -104,9 +91,9 @@ function HealthPanel({ state }: { state: HealthState }) {
 
 function StatusItem({ label, value }: { label: string; value: string }) {
   return (
-    <div className="border border-line bg-white/60 px-4 py-3">
-      <dt className="text-xs tracking-[0.14em] text-bronze uppercase">{label}</dt>
-      <dd className="mt-2 font-serif text-2xl text-ink">{value}</dd>
+    <div>
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="mt-1 text-lg font-semibold">{value}</dd>
     </div>
   );
 }

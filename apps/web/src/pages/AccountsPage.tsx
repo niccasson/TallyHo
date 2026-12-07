@@ -1,3 +1,4 @@
+import { Plus, WalletCards } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../api/client.ts";
 
@@ -17,7 +18,7 @@ const accountTypes: Array<{ value: FinancialAccount["accountType"]; label: strin
   { value: "other", label: "Other" },
 ];
 
-const inputClass = "mt-2 w-full border border-line bg-white/70 px-3 py-2";
+const inputClass = "control w-full";
 
 export function AccountsPage() {
   const [accounts, setAccounts] = useState<FinancialAccount[]>([]);
@@ -91,27 +92,30 @@ export function AccountsPage() {
   const visible = includeArchived ? accounts : accounts.filter((account) => !account.archivedAt);
 
   return (
-    <section className="pt-8">
-      <h1 className="font-serif text-4xl text-ink">Accounts</h1>
-      <p className="mt-3 max-w-xl text-ink/80">
-        Add each bank or card you will upload statements for. Archiving hides an account and keeps
-        its record.
-      </p>
+    <div className="flex flex-col gap-6">
+      <div>
+        <div className="mb-2 text-xs font-semibold text-primary">Your workspace</div>
+        <h1 className="text-3xl font-semibold tracking-tight">Accounts</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Add each bank or card you will upload statements for. Archiving hides an account and keeps its record.
+        </p>
+      </div>
 
-      <form className="mt-8 grid gap-4 border border-line bg-white/40 p-4 sm:grid-cols-2" onSubmit={onCreate}>
-        <label className="block text-sm">
-          Name
+      <div className="grid items-start gap-4 lg:grid-cols-[1fr_1.6fr]">
+      <form className="card flex flex-col gap-4 p-6" onSubmit={onCreate}>
+        <div>
+          <h2 className="font-semibold">Add an account</h2>
+          <p className="mt-1 text-xs text-muted-foreground">A home for your imported statements.</p>
+        </div>
+        <label className="label">
+          Account name
           <input className={inputClass} value={name} onChange={(event) => setName(event.target.value)} required />
         </label>
-        <label className="block text-sm">
+        <label className="label">
           Institution
-          <input
-            className={inputClass}
-            value={institutionName}
-            onChange={(event) => setInstitutionName(event.target.value)}
-          />
+          <input className={inputClass} value={institutionName} onChange={(event) => setInstitutionName(event.target.value)} />
         </label>
-        <label className="block text-sm">
+        <label className="label">
           Type
           <select
             className={inputClass}
@@ -125,14 +129,19 @@ export function AccountsPage() {
             ))}
           </select>
         </label>
-        <div className="flex items-end">
-          <button className="bg-ink px-4 py-2 text-paper" type="submit">
-            Add account
-          </button>
-        </div>
+        <button className="primary-button self-start" type="submit">
+          <Plus size={16} /> Add account
+        </button>
       </form>
+      <section className="card p-6">
+        <div className="flex justify-between">
+          <div>
+            <h2 className="font-semibold">Your accounts</h2>
+            <p className="mt-1 text-xs text-muted-foreground">Accounts you have added to TallyHo.</p>
+          </div>
+        </div>
 
-      <label className="mt-6 flex items-center gap-2 text-sm">
+      <label className="mt-5 flex items-center gap-2 text-sm">
         <input
           type="checkbox"
           checked={includeArchived}
@@ -147,11 +156,11 @@ export function AccountsPage() {
         </p>
       ) : null}
 
-      {visible.length === 0 ? <p className="mt-8 text-ink/70">No accounts yet.</p> : null}
+      {visible.length === 0 ? <p className="py-12 text-center text-sm text-muted-foreground">No accounts yet.</p> : null}
 
-      <ul className="mt-6 divide-y divide-line border-t border-line">
+      <ul>
         {visible.map((account) => (
-          <li key={account.id} className="py-4">
+          <li key={account.id} className="mt-5 border-t border-border pt-5">
             {editingId === account.id ? (
               <EditAccount
                 account={account}
@@ -162,20 +171,23 @@ export function AccountsPage() {
                 }}
               />
             ) : (
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <p className="font-serif text-2xl text-ink">{account.name}</p>
-                  <p className="mt-1 text-sm text-ink/70">
+              <div className="flex flex-wrap items-center gap-4">
+                <span className="flex size-10 items-center justify-center rounded-md bg-[#edf3ed] text-primary">
+                  <WalletCards size={19} />
+                </span>
+                <div className="flex-1">
+                  <p className="font-semibold">{account.name}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
                     {labelFor(account.accountType)}
                     {account.institutionName ? ` · ${account.institutionName}` : ""} · {account.currency}
                     {account.archivedAt ? " · Archived" : ""}
                   </p>
                 </div>
                 <div className="flex gap-3 text-sm">
-                  <button className="underline" type="button" onClick={() => setEditingId(account.id)}>
+                  <button className="text-button text-xs" type="button" onClick={() => setEditingId(account.id)}>
                     Edit
                   </button>
-                  <button className="underline" type="button" onClick={() => void archive(account)}>
+                  <button className="text-xs text-muted-foreground" type="button" onClick={() => void archive(account)}>
                     {account.archivedAt ? "Restore" : "Archive"}
                   </button>
                 </div>
@@ -184,7 +196,9 @@ export function AccountsPage() {
           </li>
         ))}
       </ul>
-    </section>
+      </section>
+      </div>
+    </div>
   );
 }
 
@@ -218,11 +232,11 @@ function EditAccount({
 
   return (
     <form className="grid gap-3 sm:grid-cols-2" onSubmit={onSubmit}>
-      <label className="block text-sm">
+      <label className="label">
         Name
         <input className={inputClass} value={name} onChange={(event) => setName(event.target.value)} required />
       </label>
-      <label className="block text-sm">
+      <label className="label">
         Institution
         <input
           className={inputClass}
@@ -230,7 +244,7 @@ function EditAccount({
           onChange={(event) => setInstitutionName(event.target.value)}
         />
       </label>
-      <label className="block text-sm">
+      <label className="label">
         Type
         <select
           className={inputClass}
@@ -245,10 +259,10 @@ function EditAccount({
         </select>
       </label>
       <div className="flex items-end gap-3">
-        <button className="bg-ink px-4 py-2 text-paper" type="submit">
+        <button className="primary-button" type="submit">
           Save
         </button>
-        <button className="underline" type="button" onClick={onCancel}>
+        <button className="text-button text-xs" type="button" onClick={onCancel}>
           Cancel
         </button>
       </div>

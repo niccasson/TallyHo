@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { useSearchParams } from "react-router";
+import { ChevronDown, FileUp, SlidersHorizontal, X } from "lucide-react";
+import { Link, useSearchParams } from "react-router";
+import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { api } from "../api/client.ts";
 
 type ReportStatement = {
@@ -69,8 +71,6 @@ const presets = [
   { id: "year", label: "Year" },
 ] as const;
 
-const inputClass = "mt-2 w-full border border-line bg-white/70 px-3 py-2";
-
 export function DashboardPage() {
   const [params, setParams] = useSearchParams();
   const [report, setReport] = useState<SpendingReport | null>(null);
@@ -79,6 +79,7 @@ export function DashboardPage() {
   const [search, setSearch] = useState(params.get("search") ?? "");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [picker, setPicker] = useState(false);
 
   const manual = params.has("statementIds");
   const preset = manual ? null : (params.get("preset") ?? "last_6_months");
@@ -165,336 +166,433 @@ export function DashboardPage() {
     });
   }
 
-  return (
-    <section className="pt-8">
-      <h1 className="font-serif text-4xl text-ink">Spending</h1>
-      <p className="mt-3 max-w-2xl text-ink/80">
-        Choose a time range, or pick the statements yourself. The figures come from saved transactions.
-      </p>
+  const selectedCount = manual ? selected.size : 0;
 
-      <div className="mt-6 flex flex-wrap gap-2">
-        {presets.map((item) => (
-          <button
-            key={item.id}
-            className={preset === item.id ? "bg-ink px-3 py-2 text-paper" : "border border-line px-3 py-2"}
-            type="button"
-            aria-pressed={preset === item.id}
-            onClick={() => choosePreset(item.id)}
-          >
-            {item.label}
-          </button>
-        ))}
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <div className="mb-2 text-xs font-semibold text-primary">Your overview</div>
+          <h1 className="text-3xl font-semibold tracking-tight">Dashboard</h1>
+          <p className="mt-2 text-sm text-muted-foreground">A little perspective on where your money goes.</p>
+        </div>
+        <Link className="primary-button" to="/statements/upload">
+          <FileUp size={16} /> Upload statement
+        </Link>
       </div>
 
-      <form className="mt-4 grid gap-4 border border-line bg-white/40 p-4 sm:grid-cols-3" onSubmit={onSearch}>
-        <label className="block text-sm">
-          Search statements
-          <input className={inputClass} value={search} onChange={(event) => setSearch(event.target.value)} />
-        </label>
-        <label className="block text-sm">
-          Account
-          <select
-            className={inputClass}
-            value={params.get("accountId") ?? ""}
-            onChange={(event) =>
-              update((next) => {
-                next.delete("statementIds");
-                if (event.target.value) next.set("accountId", event.target.value);
-                else next.delete("accountId");
-                if (!next.get("preset")) next.set("preset", "last_6_months");
-              })
-            }
-          >
-            <option value="">All accounts</option>
-            {accounts.map((account) => (
-              <option key={account.id} value={account.id}>
-                {account.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block text-sm">
-          Year
-          <select
-            className={inputClass}
-            value={preset === "year" ? (params.get("year") ?? "") : ""}
-            onChange={(event) => {
-              if (!event.target.value) return;
-              update((next) => {
-                next.delete("statementIds");
-                next.set("preset", "year");
-                next.set("year", event.target.value);
-              });
-            }}
-          >
-            <option value="">Choose a year</option>
-            {(report?.years ?? []).map((year) => (
-              <option key={year} value={year}>
-                {year}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className="flex items-end">
-          <button className="bg-ink px-4 py-2 text-paper" type="submit">
-            Search
-          </button>
+      <section className="card flex flex-wrap items-center justify-between gap-4 p-3" aria-label="Dashboard filters">
+        <div className="flex flex-wrap gap-1">
+          {presets.map((item) => (
+            <button
+              key={item.id}
+              className={`rounded-md px-3 py-2 text-xs font-semibold ${preset === item.id ? "bg-[#eaf1eb] text-primary" : "text-[#818b82] hover:bg-muted"}`}
+              type="button"
+              aria-pressed={preset === item.id}
+              onClick={() => choosePreset(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+          {preset === "year" ? (
+            <select
+              aria-label="Year"
+              className="control py-1"
+              value={params.get("year") ?? ""}
+              onChange={(event) => {
+                if (!event.target.value) return;
+                update((next) => {
+                  next.delete("statementIds");
+                  next.set("preset", "year");
+                  next.set("year", event.target.value);
+                });
+              }}
+            >
+              <option value="">Choose a year</option>
+              {(report?.years ?? []).map((year) => (
+                <option key={year} value={year}>
+                  {year}
+                </option>
+              ))}
+            </select>
+          ) : null}
         </div>
-      </form>
+        <div className="relative">
+          <button className="secondary-button text-xs" type="button" aria-expanded={picker} onClick={() => setPicker((open) => !open)}>
+            <SlidersHorizontal size={14} /> {selectedCount ? `${selectedCount} selected` : "All statements"} <ChevronDown size={14} />
+          </button>
+          {picker ? (
+            <div className="card absolute right-0 z-20 mt-2 w-80 max-w-[85vw] p-4">
+              <div className="mb-3 flex justify-between">
+                <strong>Choose statements</strong>
+                <button aria-label="Close statement picker" type="button" onClick={() => setPicker(false)}>
+                  <X size={16} />
+                </button>
+              </div>
+              <form onSubmit={onSearch}>
+                <input
+                  aria-label="Search statements"
+                  placeholder="Search statements"
+                  className="control mb-2 w-full"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                />
+              </form>
+              <select
+                aria-label="Account"
+                className="control mb-3 w-full"
+                value={params.get("accountId") ?? ""}
+                onChange={(event) =>
+                  update((next) => {
+                    next.delete("statementIds");
+                    if (event.target.value) next.set("accountId", event.target.value);
+                    else next.delete("accountId");
+                    if (!next.get("preset")) next.set("preset", "last_6_months");
+                  })
+                }
+              >
+                <option value="">All accounts</option>
+                {accounts.map((account) => (
+                  <option key={account.id} value={account.id}>
+                    {account.name}
+                  </option>
+                ))}
+              </select>
+              {statements.length === 0 ? (
+                <p className="text-xs text-muted-foreground">No imported statements match.</p>
+              ) : (
+                <div className="max-h-64 overflow-auto">
+                  {statements.map((statement) => (
+                    <label key={statement.id} className="flex items-start gap-3 border-t border-border py-3">
+                      <input type="checkbox" checked={selected.has(statement.id)} onChange={() => toggleStatement(statement.id)} />
+                      <span>
+                        <strong className="block text-xs">{statement.periodLabel}</strong>
+                        <span className="text-xs text-muted-foreground">
+                          {statement.accountName ?? "Account"} · {statement.originalFilename}
+                        </span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              )}
+              <p className="mt-2 text-xs text-muted-foreground">Selected statements override the range.</p>
+            </div>
+          ) : null}
+        </div>
+      </section>
 
-      <fieldset className="mt-4 border border-line p-4">
-        <legend className="px-2 text-sm">Statements</legend>
-        {statements.length === 0 ? (
-          <p className="text-sm text-ink/70">No imported statements match.</p>
-        ) : (
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {statements.map((statement) => (
-              <li key={statement.id}>
-                <label className="flex items-start gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={selected.has(statement.id)}
-                    onChange={() => toggleStatement(statement.id)}
-                  />
-                  <span>
-                    {statement.periodLabel}
-                    <span className="block text-ink/60">
-                      {statement.accountName ?? "Account"} · {statement.originalFilename}
-                    </span>
-                  </span>
-                </label>
-              </li>
-            ))}
-          </ul>
-        )}
-      </fieldset>
-
-      {loading ? <p className="mt-8 text-ink/70">Loading the report…</p> : null}
+      {loading ? <p className="text-sm text-muted-foreground">Loading the report…</p> : null}
       {error ? (
-        <p className="mt-8" role="alert">
+        <p role="alert" className="text-sm">
           {error}
         </p>
       ) : null}
       {!loading && !error && report && report.statementCount === 0 ? (
-        <p className="mt-8 text-ink/80">Import a statement to see spending.</p>
+        <div className="card flex min-h-72 flex-col items-center justify-center gap-3 p-8 text-center">
+          <span className="rounded-full bg-muted p-4 text-primary">
+            <FileUp size={22} />
+          </span>
+          <h2 className="text-lg font-semibold">Import a statement to see spending.</h2>
+          <Link className="primary-button" to="/statements/upload">
+            Upload a statement
+          </Link>
+        </div>
       ) : null}
       {!loading && !error && report && report.statementCount > 0 ? <ReportView report={report} /> : null}
-    </section>
+    </div>
   );
 }
 
 function ReportView({ report }: { report: SpendingReport }) {
+  const [categoryId, setCategoryId] = useState(report.categories[0]?.id ?? "");
   const span =
     report.periodStart && report.periodEnd ? `${report.periodStart} to ${report.periodEnd}` : "the selected statements";
+  const largest = report.periods.find((period) => period.largest) ?? report.periods[0];
+  const donut = report.chart.filter((item) => !item.miscellaneous && Number(item.amount) > 0);
+  const donutTotal = donut.reduce((sum, item) => sum + Number(item.amount), 0);
+  const selectedCategory = report.categories.find((category) => category.id === categoryId) ?? report.categories[0];
+  const stack = report.statements.map((statement) => {
+    const row: Record<string, string | number> = { label: statement.periodLabel };
+    for (const category of report.categories) {
+      row[category.name] = Number(category.byStatement[statement.id] ?? 0);
+    }
+    return row;
+  });
   return (
-    <div className="mt-8 space-y-10">
-      <header>
-        <h2 className="font-serif text-3xl text-ink">{report.accountName ?? "Spending"}</h2>
-        <p className="mt-2 text-ink/80">
-          {report.statementCount} {report.statementCount === 1 ? "statement" : "statements"}, {span}.
-        </p>
-        <p className="mt-2 max-w-2xl text-ink/80">{report.includedSummary}</p>
-      </header>
+    <div className="flex flex-col gap-4">
+      <p className="max-w-4xl text-xs leading-5 text-muted-foreground">{report.includedSummary}</p>
+      <p className="text-sm text-muted-foreground">
+        {report.accountName ?? "Spending"} · {report.statementCount} {report.statementCount === 1 ? "statement" : "statements"}, {span}.
+      </p>
 
-      <dl className="grid gap-4 sm:grid-cols-4">
-        <Summary label="Net spending" value={money(report.summary.netSpending)} />
-        <Summary label="Average per statement" value={money(report.summary.averagePerStatement)} />
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Spending summary">
+        <Summary label="Net spending" value={money(report.summary.netSpending)} detail={`Across ${report.statementCount} statements`} />
+        <Summary label="Average per statement" value={money(report.summary.averagePerStatement)} detail="For the selected period" />
         <Summary
           label="Largest statement"
-          value={
-            report.summary.largestStatement
-              ? `${report.summary.largestStatement.periodLabel} ${money(report.summary.largestStatement.amount)}`
-              : "—"
-          }
+          value={report.summary.largestStatement ? money(report.summary.largestStatement.amount) : "—"}
+          detail={report.summary.largestStatement?.periodLabel ?? "—"}
         />
         <Summary
           label="Largest category"
-          value={
-            report.summary.largestCategory
-              ? `${report.summary.largestCategory.name} ${money(report.summary.largestCategory.amount)}`
-              : "—"
-          }
-        />
-      </dl>
-
-      <section>
-        <h2 className="font-serif text-2xl text-ink">Spending by statement</h2>
-        <Bars
-          items={report.periods.map((period) => ({
-            name: period.periodLabel,
-            amount: period.netSpending,
-            color: period.largest ? "#8d5a32" : "#c4b39a",
-            caption: `${period.periodStart} to ${period.periodEnd}`,
-          }))}
-        />
-        {report.periodNote ? <p className="mt-3 max-w-2xl text-sm text-ink/80">{report.periodNote}</p> : null}
-      </section>
-
-      <section>
-        <h2 className="font-serif text-2xl text-ink">Where the money went</h2>
-        <Bars
-          items={report.chart.map((bar) => ({
-            name: bar.name,
-            amount: bar.amount,
-            color: bar.color ?? "#8a8175",
-          }))}
-          round
+          value={report.summary.largestCategory ? money(report.summary.largestCategory.amount) : "—"}
+          detail={report.summary.largestCategory?.name ?? "—"}
+          swatch={report.chart.find((item) => item.name === report.summary.largestCategory?.name)?.color}
         />
       </section>
 
-      <section className="overflow-x-auto">
-        <h2 className="font-serif text-2xl text-ink">By statement</h2>
-        <table className="mt-4 w-full min-w-[36rem] border-collapse text-sm">
-          <thead>
-            <tr className="border-b border-line text-left">
-              <th className="py-2 pr-3 font-medium">Category</th>
-              {report.statements.map((statement) => (
-                <th key={statement.id} className="py-2 pr-3 font-medium">
-                  {statement.periodLabel}
-                </th>
-              ))}
-              <th className="py-2 pr-3 font-medium">Total</th>
-              <th className="py-2 font-medium">Share</th>
-            </tr>
-          </thead>
-          <tbody>
-            {report.categories.map((category) => (
-              <tr key={category.id} className="border-b border-line/70">
-                <td className="py-2 pr-3">{category.name}</td>
-                {report.statements.map((statement) => (
-                  <td key={statement.id} className="py-2 pr-3">
-                    {category.byStatement[statement.id] ? money(category.byStatement[statement.id] ?? "") : "—"}
-                  </td>
+      <div className="grid items-stretch gap-4 xl:grid-cols-[1.15fr_1fr]">
+        <section className="card min-w-0 p-5 md:p-6">
+          <div className="flex items-start justify-between">
+            <div>
+              <h2 className="text-base font-semibold">Spending over time</h2>
+              <p className="mt-1 text-xs text-muted-foreground">Your net spending, statement by statement.</p>
+            </div>
+            <span className="rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground">CAD</span>
+          </div>
+          <div className="mt-5 h-60 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={report.periods.map((period) => ({ ...period, netSpending: Number(period.netSpending) }))} margin={{ top: 10, right: 0, left: -20, bottom: 0 }}>
+                <CartesianGrid vertical={false} stroke="#eef1ec" strokeDasharray="3 3" />
+                <XAxis dataKey="periodLabel" angle={-20} textAnchor="end" height={50} interval={0} tickLine={false} axisLine={false} dy={8} />
+                <YAxis tickLine={false} axisLine={false} tickFormatter={(value) => `$${value}`} />
+                <Tooltip content={<ChartTip />} cursor={{ fill: "#f5f7f4" }} />
+                <Bar dataKey="netSpending" name="Net spending" radius={[4, 4, 0, 0]} maxBarSize={38}>
+                  {report.periods.map((period) => (
+                    <Cell key={period.id} fill={period.largest ? "#3f6b4a" : "#cbdace"} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+          {largest ? (
+            <p className="mt-4 border-t border-border pt-4 text-xs text-muted-foreground">
+              <strong className="font-semibold text-foreground">{largest.periodLabel}</strong> was the largest period at{" "}
+              <strong className="font-semibold text-foreground">{money(largest.netSpending)}.</strong>
+            </p>
+          ) : null}
+          {report.periodNote ? <p className="mt-2 text-xs text-muted-foreground">{report.periodNote}</p> : null}
+        </section>
+
+        <section className="card min-w-0 p-5 md:p-6">
+          <h2 className="text-base font-semibold">Where the money went</h2>
+          <p className="mt-1 text-xs text-muted-foreground">A closer look at your spending by category.</p>
+          {donut.length === 0 ? (
+            <p className="mt-6 text-sm text-muted-foreground">No categories in this selection.</p>
+          ) : (
+            <div className="mt-5 flex flex-col items-center gap-4 sm:flex-row">
+              <div className="relative h-52 w-52 shrink-0">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie data={donut} dataKey="amount" nameKey="name" innerRadius={65} outerRadius={91} paddingAngle={2} stroke="none">
+                      {donut.map((item) => (
+                        <Cell key={item.name} fill={item.color ?? "#8a8175"} />
+                      ))}
+                    </Pie>
+                    <Tooltip content={<ChartTip />} />
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                  <span className="text-xs text-muted-foreground">Net spending</span>
+                  <span className="money mt-1 text-xl font-semibold">{money(report.summary.netSpending)}</span>
+                </div>
+              </div>
+              <div className="flex w-full flex-1 flex-col gap-3">
+                {donut.map((item) => (
+                  <div key={item.name}>
+                    <div className="flex items-center justify-between gap-3 text-xs">
+                      <span className="flex items-center gap-2">
+                        <span className="size-2 rounded-full" style={{ background: item.color ?? "#8a8175" }} />
+                        {item.name}
+                      </span>
+                      <span className="money font-semibold">
+                        {money(item.amount)}{" "}
+                        <span className="ml-1 font-normal text-muted-foreground">
+                          {donutTotal ? `${((Number(item.amount) / donutTotal) * 100).toFixed(1)}%` : ""}
+                        </span>
+                      </span>
+                    </div>
+                    <div className="mt-1.5 h-1 rounded-full bg-[#f0f2ef]">
+                      <div
+                        className="h-full rounded-full"
+                        style={{ width: `${donutTotal ? (Number(item.amount) / donutTotal) * 100 : 0}%`, background: item.color ?? "#8a8175" }}
+                      />
+                    </div>
+                  </div>
                 ))}
-                <td className="py-2 pr-3">{money(category.total)}</td>
-                <td className="py-2">{share(category.share)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
+              </div>
+            </div>
+          )}
+        </section>
+      </div>
 
-      <section className="space-y-6">
-        <h2 className="font-serif text-2xl text-ink">Inside the categories</h2>
-        {report.categories.map((category) => (
-          <div key={category.id}>
-            <h3 className="font-medium text-ink">{category.name}</h3>
-            <table className="mt-2 w-full text-sm">
+      <div className="grid items-start gap-4 xl:grid-cols-[1.4fr_1fr]">
+        <section className="card min-w-0 p-5 md:p-6">
+          <h2 className="text-base font-semibold">Category by statement</h2>
+          <p className="mt-1 text-xs text-muted-foreground">How your categories compare over time.</p>
+          {stack.length > 0 && report.categories.length > 0 ? (
+            <div className="mt-4 h-52">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={stack} margin={{ top: 5, right: 0, left: -20, bottom: 0 }}>
+                  <CartesianGrid vertical={false} stroke="#eef1ec" strokeDasharray="3 3" />
+                  <XAxis dataKey="label" angle={-20} textAnchor="end" height={50} interval={0} tickLine={false} axisLine={false} dy={7} />
+                  <YAxis tickLine={false} axisLine={false} tickFormatter={(value) => `$${value}`} />
+                  <Tooltip content={<ChartTip />} />
+                  {report.categories.map((category) => (
+                    <Bar key={category.id} dataKey={category.name} stackId="categories" fill={category.color ?? "#8a8175"} maxBarSize={38} />
+                  ))}
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          ) : null}
+          <div className="table-wrap mt-5">
+            <table>
               <thead>
-                <tr className="border-b border-line text-left">
-                  <th className="py-2 pr-3 font-medium">Subcategory</th>
-                  <th className="py-2 pr-3 font-medium">Amount</th>
-                  <th className="py-2 font-medium">Share</th>
+                <tr>
+                  <th>Category</th>
+                  {report.statements.map((statement) => (
+                    <th key={statement.id}>{statement.periodLabel}</th>
+                  ))}
+                  <th>Total</th>
+                  <th>Share</th>
                 </tr>
               </thead>
               <tbody>
-                {category.subcategories.map((line) => (
-                  <tr key={line.name} className="border-b border-line/70">
-                    <td className="py-2 pr-3">{line.name}</td>
-                    <td className="py-2 pr-3">{money(line.amount)}</td>
-                    <td className="py-2">{share(line.share)}</td>
+                {report.categories.map((category) => (
+                  <tr key={category.id}>
+                    <td>
+                      <span className="mr-2 inline-block size-2 rounded-full" style={{ background: category.color ?? "#8a8175" }} />
+                      {category.name}
+                    </td>
+                    {report.statements.map((statement) => (
+                      <td className="money" key={statement.id}>
+                        {category.byStatement[statement.id] ? money(category.byStatement[statement.id] ?? "") : "—"}
+                      </td>
+                    ))}
+                    <td className="money font-semibold">{money(category.total)}</td>
+                    <td>{share(category.share)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            {category.notes.length > 0 ? (
-              <ul className="mt-2 list-disc pl-5 text-sm text-ink/80">
-                {category.notes.map((note) => (
+          </div>
+        </section>
+
+        <div className="flex flex-col gap-4">
+          <section className="card p-5 md:p-6">
+            <div className="flex flex-wrap justify-between gap-3">
+              <div>
+                <h2 className="text-base font-semibold">Inside a category</h2>
+                <p className="mt-1 text-xs text-muted-foreground">See what makes up each category.</p>
+              </div>
+              <select aria-label="Select category" className="control text-xs" value={selectedCategory?.id ?? ""} onChange={(event) => setCategoryId(event.target.value)}>
+                {report.categories.map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {category.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="mt-6 flex flex-col gap-5">
+              {(selectedCategory?.subcategories ?? []).map((line) => {
+                const max = Math.max(...(selectedCategory?.subcategories.map((item) => Math.abs(Number(item.amount))) ?? [1]), 1);
+                return (
+                  <div key={line.name}>
+                    <div className="flex justify-between text-xs">
+                      <span>{line.name}</span>
+                      <strong className={`money ${line.amount.startsWith("-") ? "negative" : ""}`}>{money(line.amount)}</strong>
+                    </div>
+                    <div className="mt-2 h-2 rounded-full bg-[#f0f2ef]">
+                      <div
+                        className="h-full rounded-full"
+                        style={{ width: `${(Math.abs(Number(line.amount)) / max) * 100}%`, background: selectedCategory?.color ?? "#3f6b4a" }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            {selectedCategory && selectedCategory.notes.length > 0 ? (
+              <ul className="mt-4 text-xs text-muted-foreground">
+                {selectedCategory.notes.map((note) => (
                   <li key={note}>{note}</li>
                 ))}
               </ul>
             ) : null}
-          </div>
-        ))}
-      </section>
+          </section>
 
-      {report.miscellaneous.length > 0 ? (
-        <section>
-          <h2 className="font-serif text-2xl text-ink">Miscellaneous</h2>
-          <table className="mt-4 w-full text-sm">
-            <thead>
-              <tr className="border-b border-line text-left">
-                <th className="py-2 pr-3 font-medium">Category</th>
-                <th className="py-2 pr-3 font-medium">Amount</th>
-                <th className="py-2 font-medium">Share</th>
-              </tr>
-            </thead>
-            <tbody>
+          {report.miscellaneous.length > 0 ? (
+            <section className="card p-5 md:p-6">
+              <h2 className="text-base font-semibold">Miscellaneous</h2>
+              <p className="mt-1 text-xs text-muted-foreground">Small categories, kept separate from the chart.</p>
               {report.miscellaneous.map((line) => (
-                <tr key={line.name} className="border-b border-line/70">
-                  <td className="py-2 pr-3">{line.name}</td>
-                  <td className="py-2 pr-3">{money(line.amount)}</td>
-                  <td className="py-2">{share(line.share)}</td>
-                </tr>
+                <div key={line.name} className="mt-4 flex justify-between border-b border-border pb-3 text-xs last:border-0">
+                  <span>
+                    {line.name} <span className="text-muted-foreground">· {share(line.share)}</span>
+                  </span>
+                  <strong className={`money ${line.amount.startsWith("-") ? "negative" : ""}`}>{money(line.amount)}</strong>
+                </div>
               ))}
-            </tbody>
-          </table>
-        </section>
-      ) : null}
+            </section>
+          ) : null}
 
-      <section>
-        <h2 className="font-serif text-2xl text-ink">How close calls were sorted</h2>
-        {report.closeCalls.length === 0 ? (
-          <p className="mt-3 text-sm text-ink/70">No stored notes on this selection.</p>
-        ) : (
-          <ul className="mt-3 list-disc pl-5 text-sm text-ink/80">
-            {report.closeCalls.map((note) => (
-              <li key={note}>{note}</li>
-            ))}
-          </ul>
-        )}
-      </section>
+          <section className="card p-5 md:p-6">
+            <h2 className="text-base font-semibold">Close calls</h2>
+            {report.closeCalls.length === 0 ? (
+              <p className="mt-3 text-xs text-muted-foreground">No stored notes on this selection.</p>
+            ) : (
+              <ul className="mt-3 flex flex-col gap-2 text-xs leading-5 text-muted-foreground">
+                {report.closeCalls.map((note) => (
+                  <li key={note}>{note}</li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+      </div>
     </div>
   );
 }
 
-function Summary({ label, value }: { label: string; value: string }) {
+function Summary({ label, value, detail, swatch }: { label: string; value: string; detail: string; swatch?: string | null }) {
   return (
-    <div className="border border-line bg-white/40 p-4">
-      <dt className="text-sm text-ink/70">{label}</dt>
-      <dd className="mt-2 font-serif text-2xl text-ink">{value}</dd>
+    <div className="card p-5">
+      <div className="text-xs font-medium text-muted-foreground">{label}</div>
+      <div className={`money mt-4 text-[25px] font-semibold tracking-tight ${value.startsWith("−") || value.startsWith("-") ? "negative" : ""}`}>{value}</div>
+      <div className="mt-1 text-xs text-muted-foreground">
+        {swatch ? <span className="mr-1.5 inline-block size-2 rounded-full" style={{ background: swatch }} /> : null}
+        {detail}
+      </div>
     </div>
   );
 }
 
-function Bars({
-  items,
-  round = false,
+function ChartTip({
+  active,
+  payload,
 }: {
-  items: Array<{ name: string; amount: string; color: string; caption?: string }>;
-  round?: boolean;
+  active?: boolean;
+  payload?: Array<{ name?: string; value?: number; payload?: { periodLabel?: string; name?: string; label?: string } }>;
 }) {
-  const max = Math.max(...items.map((item) => Math.abs(Number(item.amount))), 1);
+  if (!active || !payload?.length) return null;
+  const row = payload[0]?.payload;
+  const title = row?.periodLabel || row?.label || row?.name || payload[0]?.name;
   return (
-    <ul className="mt-4 space-y-3">
-      {items.map((item) => (
-        <li key={`${item.name}-${item.caption ?? ""}`}>
-          <div className="flex justify-between gap-4 text-sm">
-            <span>{item.name}</span>
-            <span>{round ? nearestDollar(item.amount) : money(item.amount)}</span>
-          </div>
-          <div className="mt-1 h-3 bg-line/50">
-            <div
-              className="h-3"
-              style={{ width: `${(Math.abs(Number(item.amount)) / max) * 100}%`, backgroundColor: item.color }}
-            />
-          </div>
-          {item.caption ? <p className="mt-1 text-xs text-ink/60">{item.caption}</p> : null}
-        </li>
+    <div className="card px-3 py-2 text-xs">
+      <div className="font-semibold">{title}</div>
+      {payload.map((item) => (
+        <div key={`${item.name}-${item.value}`} className="mt-1 flex gap-3">
+          <span className="text-muted-foreground">{item.name}</span>
+          <span className="money font-semibold">{money(String(item.value ?? 0))}</span>
+        </div>
       ))}
-    </ul>
+    </div>
   );
 }
 
 function money(value: string) {
-  if (value.startsWith("-")) return `-$${value.slice(1)}`;
+  if (value.startsWith("-")) return `−$${value.slice(1)}`;
   return `$${value}`;
-}
-
-function nearestDollar(value: string) {
-  const negative = value.startsWith("-");
-  const rounded = Math.round(Math.abs(Number(value)));
-  return `${negative && rounded !== 0 ? "-" : ""}$${rounded}`;
 }
 
 function share(value: string | null) {

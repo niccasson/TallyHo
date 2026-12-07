@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ArrowLeft } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router";
 import { api } from "../api/client.ts";
 
@@ -138,33 +139,33 @@ export function StatementDetailPage() {
   }
 
   if (!statement) {
-    return <p className="pt-8 text-ink/70">{error ?? "Loading the statement…"}</p>;
+    return <p className="text-sm text-muted-foreground">{error ?? "Loading the statement…"}</p>;
   }
 
   const percent = statement.status === "imported" ? 100 : statement.progressPercent;
   const stage = statement.status === "imported" ? "complete" : statement.progressStage;
 
   return (
-    <section className="pt-8">
-      <p className="text-sm text-bronze uppercase tracking-[0.14em]">{statement.accountName}</p>
-      <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
+    <div className="flex flex-col gap-6">
+      <Link className="text-button flex items-center gap-2 self-start text-xs" to="/statements">
+        <ArrowLeft size={15} /> All statements
+      </Link>
+      <div className="flex flex-wrap justify-between gap-4">
         <div>
-          <h1 className="font-serif text-4xl text-ink">{statement.periodLabel}</h1>
-          <p className="mt-2 text-sm text-ink/70">
+          <p className="text-xs font-semibold text-primary">{statement.accountName}</p>
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight">{statement.periodLabel}</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
             {statement.originalFilename} · {statement.periodStart} to {statement.periodEnd}
           </p>
         </div>
-        <div className="flex gap-4 text-sm">
-          <Link className="underline" to="/statements">
-            All statements
-          </Link>
+        <div className="flex gap-3">
           {statement.status === "imported" ? (
-            <button className="underline" type="button" onClick={() => void reprocess()}>
+            <button className="secondary-button" type="button" onClick={() => void reprocess()}>
               Categorize again
             </button>
           ) : null}
           {statement.status !== "processing" ? (
-            <button className="underline" type="button" onClick={() => void remove()}>
+            <button className="text-xs negative" type="button" onClick={() => void remove()}>
               Delete
             </button>
           ) : null}
@@ -180,7 +181,7 @@ export function StatementDetailPage() {
       ) : null}
 
       {statement.status === "failed" ? (
-        <div className="mt-6 border border-line bg-white/50 p-4">
+        <div className="card p-5">
           <p role="alert">{statement.errorMessage}</p>
           {statement.errorDetails.length > 0 ? (
             <ul className="mt-3 list-disc pl-5 text-sm">
@@ -192,7 +193,7 @@ export function StatementDetailPage() {
               ))}
             </ul>
           ) : null}
-          <button className="mt-4 bg-ink px-4 py-2 text-paper" type="button" onClick={() => void retry()}>
+          <button className="secondary-button mt-4" type="button" onClick={() => void retry()}>
             Retry import
           </button>
         </div>
@@ -205,13 +206,13 @@ export function StatementDetailPage() {
       ) : null}
 
       {transactions.length > 0 ? (
-        <ul className="mt-8 divide-y divide-line border-t border-line">
+        <ul className="card divide-y divide-border">
           {transactions.map((transaction) => (
-            <li key={transaction.id} className="py-4">
+            <li key={transaction.id} className="px-5 py-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="font-serif text-2xl text-ink">{transaction.description}</p>
-                  <p className="mt-1 text-sm text-ink/70">
+                  <p className="font-semibold">{transaction.description}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
                     {transaction.transactionDate}
                     {transaction.postedDate ? ` · posted ${transaction.postedDate}` : ""} · {transaction.direction} ·{" "}
                     {transaction.currency}
@@ -221,8 +222,8 @@ export function StatementDetailPage() {
                   </p>
                 </div>
                 <div className="flex items-center gap-4">
-                  <p className="font-serif text-2xl">{transaction.amount}</p>
-                  <Link className="text-sm underline" to={`/transactions/${transaction.id}`}>
+                  <p className="money text-lg font-semibold">{transaction.amount}</p>
+                  <Link className="text-button text-xs" to={`/transactions/${transaction.id}`}>
                     Edit
                   </Link>
                 </div>
@@ -231,27 +232,27 @@ export function StatementDetailPage() {
           ))}
         </ul>
       ) : null}
-    </section>
+    </div>
   );
 }
 
 function ProgressBar({ percent, label }: { percent: number; label: string }) {
   return (
-    <div className="mt-6">
+    <section className="card p-5">
       <div className="flex justify-between text-sm">
-        <span>{label}</span>
-        <span>{percent}%</span>
+        <span className="font-semibold">{label}</span>
+        <span className="money font-semibold">{percent}%</span>
       </div>
       <div
-        className="mt-2 h-2 bg-line"
+        className="mt-3 h-2 rounded-full bg-muted"
         role="progressbar"
         aria-valuenow={percent}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-label={label}
       >
-        <div className="h-2 bg-bronze" style={{ width: `${percent}%` }} />
+        <div className="h-full rounded-full bg-primary" style={{ width: `${percent}%` }} />
       </div>
-    </div>
+    </section>
   );
 }

@@ -26,7 +26,7 @@ type AccountOption = { id: string; name: string };
 type StatementOption = { id: string; periodLabel: string };
 type CategoryOption = { id: string; name: string };
 
-const inputClass = "mt-2 w-full border border-line bg-white/70 px-3 py-2";
+const inputClass = "control";
 
 export function TransactionsPage() {
   const [params, setParams] = useSearchParams();
@@ -119,18 +119,21 @@ export function TransactionsPage() {
   }
 
   return (
-    <section className="pt-8">
-      <h1 className="font-serif text-4xl text-ink">Transactions</h1>
-      <p className="mt-3 max-w-xl text-ink/80">
-        Search the rows saved from your statements. Category and transfer changes stay on the row.
-      </p>
+    <div className="flex flex-col gap-6">
+      <div>
+        <div className="mb-2 text-xs font-semibold text-primary">Your workspace</div>
+        <h1 className="text-3xl font-semibold tracking-tight">Transactions</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Search the rows saved from your statements. Category and transfer changes stay on the row.
+        </p>
+      </div>
 
-      <form className="mt-8 grid gap-4 border border-line bg-white/40 p-4 sm:grid-cols-3" onSubmit={onFilter}>
-        <label className="block text-sm">
+      <form className="card flex flex-wrap gap-3 p-5" onSubmit={onFilter}>
+        <label className="label min-w-48 flex-1">
           Search
           <input className={inputClass} value={search} onChange={(event) => setSearch(event.target.value)} />
         </label>
-        <label className="block text-sm">
+        <label className="label">
           Account
           <select className={inputClass} value={accountId} onChange={(event) => setAccountId(event.target.value)}>
             <option value="">All accounts</option>
@@ -141,7 +144,7 @@ export function TransactionsPage() {
             ))}
           </select>
         </label>
-        <label className="block text-sm">
+        <label className="label">
           Statement
           <select className={inputClass} value={statementId} onChange={(event) => setStatementId(event.target.value)}>
             <option value="">All statements</option>
@@ -152,7 +155,7 @@ export function TransactionsPage() {
             ))}
           </select>
         </label>
-        <label className="block text-sm">
+        <label className="label">
           Category
           <select className={inputClass} value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>
             <option value="">All categories</option>
@@ -164,7 +167,7 @@ export function TransactionsPage() {
             ))}
           </select>
         </label>
-        <label className="block text-sm">
+        <label className="label">
           Direction
           <select className={inputClass} value={direction} onChange={(event) => setDirection(event.target.value)}>
             <option value="">Either</option>
@@ -172,20 +175,20 @@ export function TransactionsPage() {
             <option value="credit">Credit</option>
           </select>
         </label>
-        <label className="block text-sm">
+        <label className="label">
           From
           <input className={inputClass} type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
         </label>
-        <label className="block text-sm">
+        <label className="label">
           To
           <input className={inputClass} type="date" value={to} onChange={(event) => setTo(event.target.value)} />
         </label>
         <div className="flex items-end gap-3 sm:col-span-2">
-          <button className="bg-ink px-4 py-2 text-paper" type="submit">
+          <button className="primary-button self-end" type="submit">
             Apply
           </button>
           <button
-            className="underline"
+            className="text-button self-end text-xs"
             type="button"
             onClick={() => {
               setSearch("");
@@ -209,24 +212,29 @@ export function TransactionsPage() {
         </p>
       ) : null}
 
-      {rows.length === 0 ? <p className="mt-8 text-ink/70">No transactions yet.</p> : null}
+      <section className="card overflow-hidden">
+        <div className="p-5">
+          <h2 className="font-semibold">All transactions</h2>
+          <p className="mt-1 text-xs text-muted-foreground">A record of the details that add up.</p>
+        </div>
+      {rows.length === 0 ? <p className="p-12 text-center text-muted-foreground">No transactions yet.</p> : null}
 
       {rows.length > 0 ? (
-        <div className="mt-6 overflow-x-auto">
-          <table className="w-full border-t border-line text-left text-sm">
+        <div className="table-wrap">
+          <table>
             <thead>
-              <tr className="border-b border-line text-bronze">
-                <th className="py-3 pr-3 font-medium">
-                  <Link className="underline" to={sortLink("date")}>
+              <tr>
+                <th>
+                  <Link className="text-button" to={sortLink("date")}>
                     Date
                   </Link>
                 </th>
-                <th className="py-3 pr-3 font-medium">Description</th>
-                <th className="py-3 pr-3 font-medium">Merchant</th>
-                <th className="py-3 pr-3 font-medium">Direction</th>
-                <th className="py-3 pr-3 font-medium">Category</th>
-                <th className="py-3 text-right font-medium">
-                  <Link className="underline" to={sortLink("amount")}>
+                <th>Description</th>
+                <th>Merchant</th>
+                <th>Direction</th>
+                <th>Category</th>
+                <th>
+                  <Link className="text-button" to={sortLink("amount")}>
                     Amount
                   </Link>
                 </th>
@@ -234,36 +242,36 @@ export function TransactionsPage() {
             </thead>
             <tbody>
               {rows.map((row) => (
-                <tr key={row.id} className="border-b border-line">
-                  <td className="py-3 pr-3">{row.transactionDate}</td>
-                  <td className="py-3 pr-3">
-                    <Link className="underline" to={`/transactions/${row.id}`}>
+                <tr key={row.id}>
+                  <td className="text-muted-foreground">{row.transactionDate}</td>
+                  <td>
+                    <Link className="text-button" to={`/transactions/${row.id}`}>
                       {row.description}
                     </Link>
-                    <p className="text-ink/60">
+                    <p className="text-xs text-muted-foreground">
                       {row.account.name} · {row.statement.periodLabel}
                     </p>
                   </td>
-                  <td className="py-3 pr-3">{row.merchant ?? "—"}</td>
-                  <td className="py-3 pr-3 capitalize">{row.direction}</td>
-                  <td className="py-3 pr-3">{row.category?.name ?? "Uncategorized"}</td>
-                  <td className="py-3 text-right font-serif text-lg">{row.amount}</td>
+                  <td>{row.merchant ?? "—"}</td>
+                  <td className="capitalize">{row.direction}</td>
+                  <td>{row.category?.name ?? "Uncategorized"}</td>
+                  <td className="money font-semibold">{row.amount}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <div className="mt-4 flex items-center justify-between text-sm">
+          <div className="flex items-center justify-between border-t border-border p-5 text-xs text-muted-foreground">
             <p>
               Page {meta.page} of {meta.pageCount}
             </p>
-            <div className="flex gap-4">
+            <div className="flex gap-2">
               {meta.page > 1 ? (
-                <Link className="underline" to={pageLink(meta.page - 1)}>
+                <Link className="secondary-button" to={pageLink(meta.page - 1)}>
                   Previous
                 </Link>
               ) : null}
               {meta.page < meta.pageCount ? (
-                <Link className="underline" to={pageLink(meta.page + 1)}>
+                <Link className="secondary-button" to={pageLink(meta.page + 1)}>
                   Next
                 </Link>
               ) : null}
@@ -271,6 +279,7 @@ export function TransactionsPage() {
           </div>
         </div>
       ) : null}
-    </section>
+      </section>
+    </div>
   );
 }
