@@ -1,0 +1,216 @@
+// Database: TallyHo
+// Schema: public
+// Original statement files are not stored here. Keep only the filename and checksum.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  schemas  = ["public"]
+}
+
+enum AccountType {
+  chequing
+  savings
+  credit_card
+  other
+
+  @@schema("public")
+}
+
+enum StatementStatus {
+  processing
+  imported
+  failed
+
+  @@schema("public")
+}
+
+enum ProgressStage {
+  received
+  parsing
+  normalizing
+  categorizing
+  saving
+  complete
+  failed
+
+  @@schema("public")
+}
+
+enum Direction {
+  debit
+  credit
+
+  @@schema("public")
+}
+
+enum CategorySource {
+  model
+  manual
+
+  @@schema("public")
+}
+
+enum CategorizationRunStatus {
+  running
+  succeeded
+  failed
+
+  @@schema("public")
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+
+  accounts     Account[]
+  statements   Statement[]
+  transactions Transaction[]
+  categories   Category[]
+  sessions     Session[]
+
+  @@schema("public")
+}
+
+model Account {
+  id              String      @id @default(uuid()) @db.Uuid
+  userId          String      @db.Uuid
+  name            String
+  institutionName String?
+  accountType     AccountType
+  currency        String      @default("CAD") @db.Char(3)
+  archivedAt      DateTime?   @db.Timestamptz(3)
+  createdAt       DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime    @updatedAt @db.Timestamptz(3)
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  statements Statement[]
+
+  @@index([userId])
+  @@schema("public")
+}
+
+model Session {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  tokenHash String   @unique
+  expiresAt DateTime @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@schema("public")
+}
+
+model Statement {
+  id                   String          @id @default(uuid()) @db.Uuid
+  userId               String          @db.Uuid
+  accountId            String          @db.Uuid
+  originalFilename     String
+  fileType             String
+  periodStart          DateTime        @db.Date
+  periodEnd            DateTime        @db.Date
+  openingBalance       Decimal?        @db.Decimal(19, 4)
+  closingBalance       Decimal?        @db.Decimal(19, 4)
+  status               StatementStatus @default(processing)
+  progressPercent      Int             @default(0) @db.SmallInt
+  progressStage        ProgressStage   @default(received)
+  periodLabel          String
+  fileChecksum         String
+  columnMapping        Json?
+  errorMessage         String?         @db.Text
+  errorDetails         Json?
+  categorizationModel  String?
+  categorizedAt        DateTime?       @db.Timestamptz(3)
+  createdAt            DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime        @updatedAt @db.Timestamptz(3)
+
+  user               User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  account            Account            @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  transactions       Transaction[]
+  categorizationRun  CategorizationRun?
+
+  @@unique([userId, fileChecksum])
+  @@index([userId])
+  @@index([accountId])
+  @@schema("public")
+}
+
+model Transaction {
+  id                    String           @id @default(uuid()) @db.Uuid
+  userId                String           @db.Uuid
+  statementId           String           @db.Uuid
+  transactionDate       DateTime         @db.Date
+  postedDate            DateTime?        @db.Date
+  description           String
+  normalizedDescription String?
+  merchant              String?
+  amount                Decimal          @db.Decimal(19, 4)
+  currency              String           @default("CAD") @db.Char(3)
+  direction             Direction
+  categoryId            String?          @db.Uuid
+  subcategory           String?
+  includeInSpending     Boolean          @default(true)
+  exclusionReason       String?
+  categorizationNote    String?
+  categorySource        CategorySource?
+  isTransfer            Boolean          @default(false)
+  notes                 String?
+  sourceFingerprint     String?
+  createdAt             DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime         @updatedAt @db.Timestamptz(3)
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Restrict)
+  statement Statement  @relation(fields: [statementId], references: [id], onDelete: Restrict)
+  category  Category?  @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@index([statementId])
+  @@index([transactionDate])
+  @@index([categoryId])
+  @@schema("public")
+}
+
+model Category {
+  id               String   @id @default(uuid()) @db.Uuid
+  userId           String?  @db.Uuid
+  name             String
+  parentCategoryId String?  @db.Uuid
+  color            String?
+  isSystem         Boolean  @default(false)
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @db.Timestamptz(3)
+
+  user         User?         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  parent       Category?     @relation("CategoryParent", fields: [parentCategoryId], references: [id], onDelete: Restrict)
+  children     Category[]    @relation("CategoryParent")
+  transactions Transaction[]
+
+  @@index([userId])
+  @@index([parentCategoryId])
+  @@schema("public")
+}
+
+model CategorizationRun {
+  id          String                   @id @default(uuid()) @db.Uuid
+  statementId String                   @unique @db.Uuid
+  model       String                   @default("llama3.1")
+  status      CategorizationRunStatus  @default(running)
+  requestedAt DateTime                 @default(now()) @db.Timestamptz(3)
+  completedAt DateTime?                @db.Timestamptz(3)
+  createdAt   DateTime                 @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime                 @updatedAt @db.Timestamptz(3)
+
+  statement Statement @relation(fields: [statementId], references: [id], onDelete: Restrict)
+
+  @@schema("public")
+}

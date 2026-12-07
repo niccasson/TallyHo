@@ -1,0 +1,29 @@
+{
+  "name": "tallyho",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n web,api,parser -c cyan,green,yellow \"npm run dev:web\" \"npm run dev:api\" \"npm run dev:parser\"",
+    "dev:web": "npm run dev -w @tallyho/web",
+    "dev:api": "npm run dev -w @tallyho/api",
+    "dev:parser": "cd services/parser && .venv/bin/uvicorn app.main:app --reload --port 8000",
+    "test": "npm run test -w @tallyho/web && npm run test -w @tallyho/api && npm run test:parser",
+    "test:parser": "cd services/parser && .venv/bin/pytest",
+    "lint": "npm run lint -w @tallyho/web && npm run lint -w @tallyho/api && npm run lint:parser",
+    "lint:parser": "cd services/parser && .venv/bin/ruff check .",
+    "format": "prettier --write \"apps/**/*.{ts,tsx,css,json}\" \"README.md\" && npm run format:parser",
+    "format:parser": "cd services/parser && .venv/bin/ruff format .",
+    "typecheck": "npm run typecheck -w @tallyho/web && npm run typecheck -w @tallyho/api",
+    "db:migrate": "npm run db:migrate -w @tallyho/api",
+    "db:seed": "npm run db:seed -w @tallyho/api"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "prettier": "^3.6.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

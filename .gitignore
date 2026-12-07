@@ -1,0 +1,26 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.py[cod]
+
+.env
+.env.local
+.env.*.local
+
+uploads/
+data/
+*.log
+
+.DS_Store
+.idea/
+.vscode/
+
+# Real statement samples stay on this machine.
+OutputExamples/
+sample-data/
